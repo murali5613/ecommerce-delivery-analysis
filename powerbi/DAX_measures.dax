@@ -1,0 +1,38 @@
+// Power BI DAX Measures for the Olist E-Commerce Delivery & Sales Dashboard
+
+Total GMV = SUM(fact_order_delivery_reviews[gmv])
+
+Delivered Orders = DISTINCTCOUNT(fact_order_delivery_reviews[order_id])
+
+Average Order Value = DIVIDE([Total GMV], [Delivered Orders], 0)
+
+Late Orders = CALCULATE([Delivered Orders], fact_order_delivery_reviews[is_late] = 1)
+
+Late Delivery Rate % = DIVIDE([Late Orders], [Delivered Orders], 0)
+
+Average Review Score = AVERAGE(fact_order_delivery_reviews[review_score])
+
+Review Score (On-Time) = CALCULATE([Average Review Score], fact_order_delivery_reviews[is_late] = 0)
+
+Review Score (Late) = CALCULATE([Average Review Score], fact_order_delivery_reviews[is_late] = 1)
+
+Late Review Penalty = [Review Score (Late)] - [Review Score (On-Time)]
+
+1-Star Review Share % =
+DIVIDE(
+    CALCULATE([Delivered Orders], fact_order_delivery_reviews[review_score] <= 1),
+    [Delivered Orders],
+    0
+)
+
+Average Delivery Days = AVERAGE(fact_order_delivery_reviews[actual_delivery_days])
+
+Forecast MAPE % =
+AVERAGEX(
+    fact_weekly_forecast,
+    DIVIDE(
+        ABS(fact_weekly_forecast[actual_orders] - fact_weekly_forecast[best_forecast]),
+        fact_weekly_forecast[actual_orders],
+        0
+    )
+)
