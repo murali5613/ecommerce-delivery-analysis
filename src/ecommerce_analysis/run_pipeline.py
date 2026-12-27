@@ -225,6 +225,53 @@ def run_weekly_forecast(conn: sqlite3.Connection, horizon_weeks: int = 8) -> tup
         "best_forecast": np.round(best_pred, 1),
     })
 
+    # Multi-window rolling-origin expanding backtest (5 cutoffs, 4-week step, 8-week horizon)
+    rolling_rows = []
+    for k in range(5):
+        end_idx = len(weekly) - horizon_weeks - 4 * k
+        if end_idx < 56:
+            break
+        w_tr = weekly["orders"].iloc[:end_idx].astype(float).values
+        w_te = weekly["orders"].iloc[end_idx:end_idx + horizon_weeks].astype(float).values
+        w_sn4 = np.tile(w_tr[-4:], int(np.ceil(horizon_weeks / 4)))[:horizon_weeks]
+        try:
+            w_ets = np.maximum(
+                ExponentialSmoothing(w_tr, trend="add", damped_trend=True, seasonal=None).fit(optimized=True).forecast(horizon_weeks),
+                0.0,
+            )
+            w_hw = np.maximum(
+                ExponentialSmoothing(w_tr, trend="add", damped_trend=True, seasonal="add", seasonal_periods=4).fit(optimized=True).forecast(horizon_weeks),
+                0.0,
+            )
+        except (ValueError, RuntimeError, np.linalg.LinAlgError) as exc:
+            print(f"  [rolling backtest] skipped window k={k}: {exc}")
+            continue
+        def _mape(actual: np.ndarray, pred: np.ndarray) -> float:
+            return round(float(np.mean(np.abs(actual - pred) / np.maximum(actual, 1.0)) * 100.0), 2)
+        rolling_rows.append({
+            "cutoff_week": str(weekly["week_start"].iloc[end_idx - 1].date()),
+            "test_start": str(weekly["week_start"].iloc[end_idx].date()),
+            "seasonal_naive_4w_mape": _mape(w_te, w_sn4),
+            "damped_trend_ets_mape": _mape(w_te, w_ets),
+            "holt_winters_mape": _mape(w_te, w_hw),
+        })
+    rolling_rows.reverse()
+
+    rolling_summary = {}
+    if rolling_rows:
+        for col, name in [
+            ("seasonal_naive_4w_mape", "seasonal_naive_4w"),
+            ("damped_trend_ets_mape", "damped_trend_ets"),
+            ("holt_winters_mape", "holt_winters_damped"),
+        ]:
+            vals = [r[col] for r in rolling_rows]
+            rolling_summary[name] = {
+                "mean_mape_pct": round(float(np.mean(vals)), 2),
+                "median_mape_pct": round(float(np.median(vals)), 2),
+                "min_mape_pct": round(float(np.min(vals)), 2),
+                "max_mape_pct": round(float(np.max(vals)), 2),
+            }
+
     summary = {
         "horizon_weeks": horizon_weeks,
         "train_weeks": len(train),
@@ -240,6 +287,8 @@ def run_weekly_forecast(conn: sqlite3.Connection, horizon_weeks: int = 8) -> tup
         "best_metrics": best_metrics,
         "error_reduction_vs_4w_naive_pp": round(res_sn4["mape_pct"] - best_metrics["mape_pct"], 2),
         "error_reduction_vs_52w_naive_pp": round(res_sn52["mape_pct"] - best_metrics["mape_pct"], 2),
+        "rolling_backtest_windows": rolling_rows,
+        "rolling_backtest_summary": rolling_summary,
         "forecast_rows": fc_table.to_dict(orient="records"),
     }
     return summary, weekly
