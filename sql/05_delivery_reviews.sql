@@ -17,8 +17,8 @@ SELECT
     o.order_delivered_customer_date,
     o.order_estimated_delivery_date,
     ROUND(julianday(o.order_delivered_customer_date) - julianday(o.order_purchase_timestamp), 2) AS actual_delivery_days,
-    ROUND(julianday(o.order_delivered_customer_date) - julianday(o.order_estimated_delivery_date), 2) AS delay_days,
-    CASE WHEN o.order_delivered_customer_date > o.order_estimated_delivery_date THEN 1 ELSE 0 END AS is_late,
+    ROUND(julianday(date(o.order_delivered_customer_date)) - julianday(date(o.order_estimated_delivery_date)), 2) AS delay_days,
+    CASE WHEN date(o.order_delivered_customer_date) > date(o.order_estimated_delivery_date) THEN 1 ELSE 0 END AS is_late,
     r.review_score,
     COALESCE(og.gmv, 0.0) AS gmv
 FROM orders o
