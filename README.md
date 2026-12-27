@@ -1,6 +1,6 @@
 # E-Commerce Delivery & Sales Analysis (Olist)
 
-End-to-end SQL, statistical inference, time-series forecasting, and Power BI companion analytics on **99,441 real Brazilian e-commerce orders** (`96,478` delivered) across 7 relational tables in SQLite.
+End-to-end SQL, statistical inference, time-series forecasting, and an interactive HTML/Chart.js dashboard (plus Power BI-ready star-schema CSVs & DAX measures) on **99,441 real Brazilian e-commerce orders** (`96,478` delivered) across 7 relational tables in SQLite.
 
 ![Monthly Revenue Trend](reports/figures/monthly_revenue_trend.png)
 
@@ -51,8 +51,8 @@ Error dropped by **3.87 percentage points** vs 4-week seasonal naive (and **18.4
 ## Repository Highlights
 
 - `sql/` — 5 analytical SQL scripts (`JOIN`s, CTEs, `LAG`, rolling window averages, `RANK`, `NTILE`, deduplication)
-- `powerbi/` — clean star-schema CSV exports, [`DAX_measures.dax`](powerbi/DAX_measures.dax), and [`star_schema_model.md`](powerbi/star_schema_model.md)
-- `dashboard/index.html` — standalone interactive HTML/Chart.js executive dashboard (open directly in any browser)
+- `powerbi/` — **Power BI-ready data model package** (clean star-schema CSV exports, [`DAX_measures.dax`](powerbi/DAX_measures.dax), and [`star_schema_model.md`](powerbi/star_schema_model.md); no `.pbix` binary file included — import the CSVs and DAX measures into Power BI Desktop on Windows)
+- `dashboard/index.html` — working standalone interactive HTML/Chart.js executive dashboard (open directly in any browser)
 
 ## Quickstart
 
